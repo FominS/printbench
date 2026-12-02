@@ -297,10 +297,19 @@ $('itPrintBtn').onclick=()=>{setItemTab('log');if($('printForm').hidden)openPrin
 function closeMenus(except){document.querySelectorAll('details.menu[open]').forEach(d=>{if(d!==except)d.open=false})}
 // Меню «⋯» строки списка: одна видимая кнопка на строку, остальные действия — здесь.
 // Список позиционируется fixed, чтобы его не обрезали таблицы с прокруткой; при прокрутке меню закрывается.
-const kebab=btns=>`<details class="menu rowmenu"><summary class="iconbtn" title="${_t('Ещё действия')}" aria-label="${_t('Ещё действия')}">⋯</summary><div class="menu-list">${btns}</div></details>`;
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList?.contains('rowmenu')||!d.open)return;const l=d.querySelector('.menu-list'),r=d.querySelector('summary').getBoundingClientRect();
-  Object.assign(l.style,{position:'fixed',left:'auto',right:Math.max(8,document.documentElement.clientWidth-r.right)+'px'});const h=l.offsetHeight,below=r.bottom+6;l.style.top=(below+h>innerHeight-8&&r.top-6-h>8?r.top-6-h:below)+'px'},true);
-addEventListener('scroll',()=>document.querySelectorAll('details.rowmenu[open]').forEach(d=>d.open=false),{passive:true,capture:true});
+const kebab=(btns,label=_t('Ещё действия'))=>`<details class="menu rowmenu"><summary class="iconbtn" title="${_t('Ещё действия')}" aria-label="${escape(label)}">⋯</summary><div class="menu-list">${btns}</div></details>`;
+document.addEventListener('toggle',e=>{
+  const menu=e.target;
+  if(!menu.matches?.('details.menu[open]'))return;
+  const list=menu.querySelector('.menu-list'),anchor=menu.querySelector('summary').getBoundingClientRect();
+  const gap=6,margin=8;
+  list.style.position='fixed';
+  list.style.right='auto';
+  list.style.left=Math.max(margin,Math.min(anchor.right-list.offsetWidth,document.documentElement.clientWidth-list.offsetWidth-margin))+'px';
+  const below=anchor.bottom+gap,above=anchor.top-gap-list.offsetHeight;
+  list.style.top=(below+list.offsetHeight>innerHeight-margin?Math.max(margin,above):below)+'px';
+},true);
+addEventListener('scroll',()=>closeMenus(),{passive:true,capture:true});
 // Пункт меню закрывает меню раньше обработчиков действий (некоторые из них останавливают всплытие)
 document.addEventListener('click',e=>{const m=e.target.closest('details.menu');if(m&&e.target.closest('.menu-list button'))m.open=false},true);
 // Тихое удаление: без вопроса, но с кнопкой «Отменить» в уведомлении
@@ -400,7 +409,7 @@ const matDots=mids=>`<span class="matdots">${mids.map(m=>`<span class="pill">${e
 const topLevel=list=>catFlat()?list:list.filter(x=>!parentOf(x));
 const pathHtml=x=>{const p=itemPath(x);return p.length?`<div class="ipath">${_t("в")} «${escape(p.map(y=>y.name).join(' › '))}»</div>`:''};
 function kidsHtml(x,order){const ks=order.filter(k=>k.parentId===x.id);if(!ks.length)return'';return`<div class="ikids"><span class="muted">${_t("Состав")} (${descendants(x).length}):</span>${ks.slice(0,6).map(k=>`<a href="#item/${escape(k.id)}" class="kchip">${escape(k.name)}${(k.parts[0]?.qty||1)>1?' ×'+k.parts[0].qty:''}${kidsOf(k.id).length?' ▸':''}</a>`).join('')}${ks.length>6?`<span class="muted">+${ks.length-6}</span>`:''}</div>`}
-function renderCards(list){const flat=catFlat();$('catCards').innerHTML=topLevel(list).map(x=>{const c=calcItem(x),n=itemDone(x).sets,t=calcTree(x),T=t.n?t:c;return`<article class="icard" tabindex="0" data-open="${escape(x.id)}"><div class="cover">${coverImg(x)}</div><div class="body">${flat?pathHtml(x):''}<div class="ttl">${escape(x.name)}</div><div class="meta"><span class="pill ${x.status}">${STATUSES[x.status]}</span>${matDots(treeMaterials(x))}</div><div class="meta"><span class="cost">${money(T.total)}</span><span>· ${fmt(T.grams)} ${_t("г")} · ${fmtH(T.hours)}</span></div>${n?`<div class="meta">${_t("напечатано")}: ${n}</div>`:''}${flat?'':kidsHtml(x,list)}</div><div class="acts"><button type="button" data-cact="print" title="${_t("Записать печать")}">${_t("✓ Печать")}</button>${kebab(`<button type="button" data-cact="dup">${_t("⧉ Дублировать")}</button><button type="button" data-cact="move">${_t("⇄ Переместить в иерархии")}</button>`)}</div></article>`}).join('');hydrate($('catCards'))}
+function renderCards(list){const flat=catFlat();$('catCards').innerHTML=topLevel(list).map(x=>{const c=calcItem(x),n=itemDone(x).sets,t=calcTree(x),T=t.n?t:c;return`<article class="icard" tabindex="0" data-open="${escape(x.id)}"><div class="cover">${coverImg(x)}</div><div class="body">${flat?pathHtml(x):''}<div class="ttl">${escape(x.name)}</div><div class="meta"><span class="pill ${x.status}">${STATUSES[x.status]}</span>${matDots(treeMaterials(x))}</div><div class="meta"><span class="cost">${money(T.total)}</span><span>· ${fmt(T.grams)} ${_t("г")} · ${fmtH(T.hours)}</span></div>${n?`<div class="meta">${_t("напечатано")}: ${n}</div>`:''}${flat?'':kidsHtml(x,list)}</div><div class="acts"><button type="button" data-cact="print" title="${_t("Записать печать")}">${_t("✓ Записать печать")}</button>${kebab(`<button type="button" data-cact="dup">${_t("⧉ Дублировать")}</button><button type="button" data-cact="move">${_t("⇄ Переместить в иерархии")}</button>`,`${_t("Действия с изделием")} «${x.name}»`)}</div></article>`}).join('');hydrate($('catCards'))}
 const treeMaterials=x=>[...new Set([x,...descendants(x)].flatMap(itemMaterials))];
 /* --- Список-дерево: головные изделия и их элементы (вложенные изделия) --- */
 let catFold=new Set();try{catFold=new Set(JSON.parse(lsGet('p2s_cat_fold','[]')))}catch{}

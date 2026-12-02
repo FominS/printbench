@@ -184,6 +184,7 @@ window.I18N_EN = {
   "Если не привязано к изделию": "If not linked to an item",
   "Есть изменения, не записанные в хранилище. Всё равно отключить": "There are changes not written to storage. Disconnect anyway",
   "Ещё": "More",
+  "Действия с изделием": "Actions for item",
   "Ещё действия": "More actions",
   "Ещё не печаталось. Запись спишет пластик с катушек": "Not printed yet. Logging will deduct plastic from spools",
   "Журнал": "Log",

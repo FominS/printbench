@@ -524,7 +524,16 @@ a.kid{color:var(--text);text-decoration:none}a.kid:hover b{color:var(--link)}
 .ams-sp select{flex:1 1 220px;min-width:0;margin:0;padding:6px}
 
 /* ===== Упрощение интерфейса: меню «⋯» в строках, тихое удаление, вкладки настроек ===== */
-.rowmenu>summary{font-size:16px;padding:5px 10px;border-radius:8px}
+.action-group{--action-size:40px;align-items:center}
+.icard .acts,.tl-acts,td.rowacts{--action-size:32px}
+.icard .acts{align-items:center}
+:is(.action-group,.icard .acts,.tl-acts,td.rowacts)>button,
+.menu>summary.iconbtn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:var(--action-size);padding-block:0;
+}
+.menu>summary.iconbtn{width:var(--action-size);padding-inline:0}
+.rowmenu>summary{font-size:16px;border-radius:8px}
 .rowmenu .menu-list{min-width:210px;text-align:left}
 .tl-acts{align-items:center}
 .tl-item[data-editrow]{cursor:pointer}
