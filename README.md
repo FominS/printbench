@@ -21,9 +21,9 @@ Interface language: Russian. Built around a Bambu Lab P2S Combo, works with any 
 - Main fields only (material, grams, time) with the total shown instantly. The breakdown, printer, extra costs and prototypes are in expandable blocks.
 - "Save as item" is a separate step.
 - Cost breakdown: filament, electricity, printer depreciation, maintenance, extra costs.
-- Print time as hours + minutes with a 0–48 h slider. Decimal hours (`2.5`, `2,5`) and `2:30` are accepted too.
+- Print time as hours + minutes with an optional 0–48 h slider. Decimal hours (`2.5`, `2,5`) and `2:30` are accepted too.
 - Printer selection and prototypes (test prints) counted separately as development cost.
-- Save to the catalog in one click and continue on the item page.
+- Save the result to the catalog and open the item from the confirmation link.
 
 ### Item catalog and item page
 - A tree table or cards with photos, plus search, filters (status, material) and sorting. The table shows top-level items and their parts with collapsible branches; assemblies show whole-assembly weight, time and cost. Search and filters switch to a flat list with each item's assembly path.

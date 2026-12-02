@@ -358,13 +358,23 @@ document.addEventListener('change',e=>{if(e.target.closest?.('.tin'))tinUpdate(e
 let calcProtos=[];
 const draft=()=>({printerId:$('calcPrinter').value,extra:number($('extra').value),draftProtos:calcProtos,parts:[{id:'d',qty:1,hours:number($('hours').value),filaments:[{materialId:$('material').value,grams:number($('grams').value)}]}]});
 function renderCalcProtos(){$('cProtos').innerHTML=calcProtos.map((p,i)=>`<div class="protorow"><span class="muted">v${i+1}</span><select data-cp="${i}" data-cpf="materialId">${matOptions(p.materialId)}</select><input data-cp="${i}" data-cpf="grams" type="number" min="0" step="0.1" value="${p.grams}" placeholder="${_t("г")}" title="${_t("Граммы")}">${tin(`data-cp="${i}" data-cpf="hours"`,p.hours,{slider:false,compact:true})}<button class="iconbtn danger" data-cpdel="${i}" title="${_t("Убрать")}">×</button></div>`).join('')||_t('<p class="muted" style="margin:0">Не было — или добавьте пробные печати.</p>')}
-function renderCalc(){const c=calcItem(draft());$('total').textContent=money(c.total);$('breakdown').innerHTML=breakdownHtml(c)+(c.proto.count?`<div class="line"><span>${_t("Прототипы")} · ${c.proto.count} ${_t("шт")} · ${fmt(c.proto.grams)} ${_t("г")} · ${fmtH(c.proto.hours)}</span><b>${money(c.proto.total)}</b></div><div class="line"><span><b>${_t("Итого с прототипами")}</b></span><b>${money(c.dev)}</b></div>`:'');$('bars').innerHTML=barsHtml(c);$('pergram').textContent=c.grams>0?`${_t("Себестоимость на грамм изделия")}: ${money(c.total/c.grams)}`:'';}
-function resetCalc(){calcProtos=[];renderCalcProtos();for(const k of ['name','notes'])$(k).value='';$('grams').value=100;$('hours').value=4;syncTin($('hours').closest('.tin'));$('extra').value=0;renderCalc()}
-function saveCalc(open){const name=$('name').value.trim();if(!name){alert(_t('Введите название изделия'));$('name').focus();return}
+function renderCalc(){$('calcSaved').hidden=true;const c=calcItem(draft());$('total').textContent=money(c.total);$('breakdown').innerHTML=breakdownHtml(c)+(c.proto.count?`<div class="line"><span>${_t("Прототипы")} · ${c.proto.count} ${_t("шт")} · ${fmt(c.proto.grams)} ${_t("г")} · ${fmtH(c.proto.hours)}</span><b>${money(c.proto.total)}</b></div><div class="line"><span><b>${_t("Итого с прототипами")}</b></span><b>${money(c.dev)}</b></div>`:'');$('bars').innerHTML=barsHtml(c);$('pergram').textContent=c.grams>0?`${_t("Себестоимость на грамм изделия")}: ${money(c.total/c.grams)}`:'';}
+function resetCalc(){$('calcSave').open=false;$('calcSaved').hidden=true;calcProtos=[];renderCalcProtos();for(const k of ['name','notes'])$(k).value='';$('grams').value=100;$('hours').value=4;syncTin($('hours').closest('.tin'));$('extra').value=0;renderCalc()}
+function saveCalc(event){
+  event.preventDefault();
+  const field=$('name'),name=field.value.trim();
+  if(!name){field.value='';field.reportValidity();return}
+
   const it=normItem({name,printerId:$('calcPrinter').value,materialId:$('material').value,grams:number($('grams').value),hours:number($('hours').value),extra:number($('extra').value),notes:$('notes').value.trim(),status:'done'});it.updatedAt=it.createdAt;
   db.items.unshift(it);
   // пробные печати из калькулятора — записи журнала «прототип» (без списания с катушек)
-  calcProtos.forEach((p,i)=>{const g=number(p.grams);db.prints.push(normPrint({date:today(),printerId:it.printerId,hours:number(p.hours),result:'ok',lines:[{itemId:it.id,name:it.name,sets:1,proto:true,ver:'v'+(i+1)}],usage:g>0?[{label:'',materialId:p.materialId,spoolId:'',grams:g}]:[]}))});persist();renderList();resetCalc();setStatus(_t('Изделие добавлено в каталог'));if(open)go('item/'+it.id)}
+  calcProtos.forEach((p,i)=>{const g=number(p.grams);db.prints.push(normPrint({date:today(),printerId:it.printerId,hours:number(p.hours),result:'ok',lines:[{itemId:it.id,name:it.name,sets:1,proto:true,ver:'v'+(i+1)}],usage:g>0?[{label:'',materialId:p.materialId,spoolId:'',grams:g}]:[]}))});persist();renderList();
+  field.value='';$('notes').value='';$('calcSave').open=false;
+  const link=$('calcSavedLink');
+  link.href='#item/'+it.id;
+  $('calcSaved').hidden=false;
+  link.focus();
+}
 
 /* ================= Каталог ================= */
 const printsOf=id=>db.prints.filter(p=>p.lines.some(l=>l.itemId===id));
@@ -1029,8 +1039,9 @@ function renderDash(){renderDashPrinter();
   const list=db.prints.filter(inDash),S={n:list.length,ok:0,fail:0,sets:0,hours:0,grams:0,plastic:0,power:0,depreciation:0,maintenance:0,total:0,failCost:0,proto:0,items:new Set(),byMat:{}};
   for(const p of list){const c=printCalc(p);if(p.result==='fail'){S.fail++;S.failCost+=c.total}else{S.ok++;S.sets+=printSets(p);for(const l of p.lines)if(l.itemId&&!l.proto)S.items.add(l.itemId)}S.proto+=printProtoCost(p,c);S.hours+=c.hours;S.grams+=c.grams;for(const k of ['plastic','power','depreciation','maintenance','total'])S[k]+=c[k];for(const [m,v] of Object.entries(c.byMat)){const b=S.byMat[m]??={grams:0,cost:0};b.grams+=v.grams;b.cost+=v.cost}}
   $('dashSub').textContent=`${_t("Статистика по журналу печати")} · ${lc(dashLabel())}`;
+  $('qaPrint').hidden=!db.prints.length;
   const none=!list.length;$('dashBody').hidden=none;$('dashEmpty').hidden=!none;
-  $('dashEmpty').innerHTML=db.prints.length?`<b>${_t("За")} ${dash.type==='month'?lc(MONTHS[dash.m])+' '+dash.y:lc(dashLabel())} ${_t("печатей нет")}.</b><br>${_t("Выберите другой период стрелками или запишите печать")}.`:_t('<b>Здесь появится статистика ваших печатей.</b><br>Записывайте каждую печать — успешную или нет: пластик спишется с катушек, а время, расход и себестоимость соберутся здесь по месяцам.<div class="buttons"><button type="button" onclick="document.getElementById(\'qaPrint\').click()">✓ Записать первую печать</button></div>');
+  $('dashEmpty').innerHTML=db.prints.length?`<b>${_t("За")} ${dash.type==='month'?lc(MONTHS[dash.m])+' '+dash.y:lc(dashLabel())} ${_t("печатей нет")}.</b><br>${_t("Выберите другой период стрелками или запишите печать")}.`:_t('После первой записи здесь появятся расход пластика, время и себестоимость.<div class="buttons"><button type="button" data-first-print>✓ Записать первую печать</button></div>');
   // низкие остатки — всегда
   const low=number(db.settings.lowStock),lows=db.spools.map(s=>({s,r:spoolState(s).remaining})).filter(x=>x.s.status!=='empty'&&x.r<low).sort((a,b)=>a.r-b.r);
   $('dLowPanel').hidden=!lows.length;$('dLow').innerHTML=lows.slice(0,6).map(({s,r})=>`<div class="lowrow" data-spool="${escape(s.id)}">${swatch(s)}<div><b style="color:var(--text)">${escape(spName(s))}</b><div class="muted" style="font-size:12px">${escape(getMat(s.materialId).name)}</div></div><div><span style="color:var(--neg);font-weight:650">${fmt(Math.max(0,r),0)} ${_t("г")}</span> <small class="muted">≈ ${fmt(toM(s,Math.max(0,r)),0)} ${_t("м")}</small>${remBar(s,r)}</div></div>`).join('')+(lows.length>6?`<p class="muted" style="margin:8px 0 0">${_t("И ещё")} ${lows.length-6}…</p>`:'');
@@ -1064,6 +1075,7 @@ $('dPrev').onclick=()=>dashShift(-1);$('dNext').onclick=()=>dashShift(1);
 $('dType').onchange=()=>{dash.type=$('dType').value;const d=new Date();dash.y=d.getFullYear();dash.m=d.getMonth();lsSet('p2s_dash',JSON.stringify({type:dash.type,metric:dash.metric}));renderDash()};
 segInit('dMetric',dash.metric,v=>{dash.metric=v;lsSet('p2s_dash',JSON.stringify({type:dash.type,metric:v}));renderDash()});
 $('dLow').addEventListener('click',e=>{const r=e.target.closest('[data-spool]');if(r)go('spool/'+r.dataset.spool)});
+$('dashEmpty').onclick=e=>{if(e.target.closest('[data-first-print]'))openPick()};
 $('qaCalc').onclick=()=>go('calc');$('qaItem').onclick=createBlankItem;$('qaPrint').onclick=openPick;
 /* всплывающие подсказки графиков */
 (()=>{const tip=$('vtip');const showT=(el,x,y)=>{tip.innerHTML=el.dataset.tip;tip.hidden=false;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,x+14))+'px';tip.style.top=Math.max(8,y-h-12)+'px'};
@@ -1078,7 +1090,11 @@ for(const k of ['grams','hours','extra','material','calcPrinter'])$(k).addEventL
 $('cProtoAdd').onclick=()=>{calcProtos.push({materialId:$('material').value,grams:0,hours:0});renderCalcProtos();renderCalc();$('cProtos').querySelector('.protorow:last-child [data-cpf="grams"]')?.focus()};
 $('cProtos').addEventListener('input',e=>{const p=calcProtos[+e.target.dataset.cp],k=e.target.dataset.cpf;if(!p||!k)return;p[k]=k==='materialId'?e.target.value:number(e.target.value);renderCalc()});
 $('cProtos').addEventListener('click',e=>{const i=e.target.dataset.cpdel;if(i===undefined)return;calcProtos.splice(+i,1);renderCalcProtos();renderCalc()});
-$('save').onclick=()=>saveCalc(false);$('saveOpen').onclick=()=>saveCalc(true);$('clear').onclick=resetCalc;
+$('calcSaveForm').onsubmit=saveCalc;
+$('calcSave').addEventListener('toggle',()=>{
+  if($('calcSave').open){$('calcSaved').hidden=true;$('name').focus()}
+});
+$('clear').onclick=resetCalc;
 function createBlankItem(){const it=normItem({name:_t('Новое изделие'),status:'idea',materialId:db.materials[0]?.id||'',grams:0,hours:0});it.parts[0].name='';it.updatedAt=it.createdAt;db.items.unshift(it);persist();renderList();go('item/'+it.id);setTimeout(()=>{const n=$('page-item').querySelector('[data-f="name"]');n?.focus();n?.select()},80)}
 $('newItem').onclick=createBlankItem;
 $('search').oninput=renderList;$('statusFilter').onchange=renderList;$('statMat').onchange=renderStats;
